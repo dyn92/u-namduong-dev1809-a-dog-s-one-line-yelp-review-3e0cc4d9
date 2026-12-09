@@ -35,13 +35,33 @@ def validate(text: str) -> None:
     text.encode("utf-8")  # must be encodable as UTF-8
 
 
-def main() -> None:
-    validate(ENTRY)
-    out_dir = os.path.dirname(OUTPUT_PATH)
+def write_entry(text: str, path: str) -> None:
+    """Write the validated entry to path as UTF-8 text."""
+    out_dir = os.path.dirname(path)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def verify_written(text: str, path: str) -> None:
+    """Re-read the file from disk and confirm it holds exactly the entry.
+
+    Guards against a partial write or an encoding surprise: what the
+    grader reads must be byte-identical to the in-memory entry and must
+    still pass the same gate as the original text.
+    """
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    if raw != text.encode("utf-8"):
+        raise ValueError("written file does not match the entry bytes")
+    validate(raw.decode("utf-8"))
+
+
+def main() -> None:
+    validate(ENTRY)
+    write_entry(ENTRY, OUTPUT_PATH)
+    verify_written(ENTRY, OUTPUT_PATH)
     print(ENTRY)
 
 
